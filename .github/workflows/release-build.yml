@@ -1,0 +1,74 @@
+name: "RELEASE Build"
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Optional release version (e.g., 1.0.0, if not provided, will be auto-calculated)'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: "Release of the Shared Actions"
+    runs-on: ubuntu-latest
+    # Releases of the shared actions are only created in the upstream repository
+    if: github.repository == 'remsfal/.github'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # All tags are needed to determine the next version
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Determine Release Version
+        id: determine_version
+        env:
+          VERSION_INPUT: ${{ github.event.inputs.release_version }}
+        run: |
+          if [ -n "$VERSION_INPUT" ]; then
+            VERSION="${VERSION_INPUT#v}"
+            if ! grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$VERSION"; then
+              echo "::error::Release version '$VERSION_INPUT' must have the format MAJOR.MINOR.PATCH (e.g. 1.2.0)."
+              exit 1
+            fi
+            echo "Executing release with custom version $VERSION..."
+          else
+            # There is no version file in this repository, so the version is derived from the latest tag
+            LATEST_TAG=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -1 || true)
+            if [ -z "$LATEST_TAG" ]; then
+              VERSION="1.0.0"
+              echo "No previous release found, starting with $VERSION..."
+            else
+              IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST_TAG#v}"
+              VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
+              echo "Executing release with automatic patch increment of $LATEST_TAG to $VERSION..."
+            fi
+          fi
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" > /dev/null; then
+            echo "::error::Tag v${VERSION} already exists."
+            exit 1
+          fi
+          echo "RELEASE_TAG=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ steps.determine_version.outputs.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
+          # The generated notes list the merged pull requests and contributors since the previous release
+          generate_release_notes: true
+          body: |
+            Release ${{ steps.determine_version.outputs.version }} of the shared REMSFAL GitHub Actions, started by ${{ github.actor }}.
+
+            Pin the actions to the commit of this release (Dependabot keeps the pin up to date):
+            ```yaml
+            uses: remsfal/.github/.github/actions/<action>@${{ github.sha }} # ${{ steps.determine_version.outputs.RELEASE_TAG }}
+            ```
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
