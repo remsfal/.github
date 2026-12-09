@@ -27,9 +27,32 @@ A live version of REMSFAL is available at **[remsfal.online](https://remsfal.onl
 | `CONTRIBUTING.md`            | Contributing guidelines for all REMSFAL repositories                                              |
 | `.github/ISSUE_TEMPLATE/`    | Issue forms for bugs, enhancements, epics, features and tasks, plus links to the discussions      |
 | `.github/actions/`           | Reusable composite actions: `build-frontend`, `find-merged-pr`, `select-branch`                   |
-| `.github/workflows/`         | CI workflow (`ci-build.yml`) checking pull request conditions                                     |
+| `.github/workflows/`         | CI workflow (`ci-build.yml`) checking pull request conditions, RELEASE Build (`release-build.yml`) |
+| `.github/release.yml`        | Categories of the generated release notes                                                         |
 | `.github/dependabot.yml`     | Dependabot configuration for keeping the GitHub Actions up to date                                |
 | `design/`                    | Brand assets: logos (`logo_v1`, `logo_v2` incl. white and LinkedIn variants), favicons, GitHub bot avatar and the Cybertron font |
+
+
+## Shared Actions
+
+The composite actions in `.github/actions/` are used by the workflows of the other REMSFAL repositories:
+
+| Action           | Purpose                                                                    |
+|------------------|----------------------------------------------------------------------------|
+| `build-frontend` | Sets up Node.js, restores the npm cache, installs dependencies and builds  |
+| `find-merged-pr` | Finds the pull request that merged a given commit                          |
+| `select-branch`  | Selects the branch of an open pull request with a given branch prefix      |
+
+Consumers pin the actions to the commit of a release, with the release version as a comment, so that Dependabot
+keeps the pin up to date:
+
+```yaml
+uses: remsfal/.github/.github/actions/build-frontend@<commit-sha> # v1.0.0
+```
+
+To publish a new version, run the **RELEASE Build** workflow (*Actions → RELEASE Build → Run workflow*). Without an
+input, it increments the patch version of the latest release; a version like `1.1.0` can be passed for minor or
+major changes. Releases are immutable, so a published tag always points to the same commit.
 
 
 ## Adding or Changing Community Health Files

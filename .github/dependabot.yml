@@ -4,9 +4,15 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # "/" covers .github/workflows; the shared composite actions must be listed explicitly
+    directories:
+      - "/"
+      - "/.github/actions/build-frontend"
+      - "/.github/actions/find-merged-pr"
+      - "/.github/actions/select-branch"
     schedule:
       interval: "weekly"
-    # Labels on pull requests for version updates only
+    # Labels on pull requests for version updates only; "dependencies" groups them in the release notes
     labels:
-      - "GitHub actions versions"
+      - "dependencies"
+      - "github_actions"

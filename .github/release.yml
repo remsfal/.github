@@ -1,0 +1,10 @@
+# Categories of the generated release notes, used by the RELEASE Build.
+# A pull request is listed in the first category whose labels match.
+changelog:
+  categories:
+    - title: Changes
+      labels: ["*"]
+      exclude:
+        labels: ["dependencies"]
+    - title: Dependencies
+      labels: ["dependencies"]
