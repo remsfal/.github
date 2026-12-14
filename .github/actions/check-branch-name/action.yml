@@ -1,0 +1,23 @@
+name: 'Check Branch Name'
+description: "Fails if a branch name contains characters other than A-Z, a-z, 0-9, '.', '_', '-', '+' and '/'."
+
+inputs:
+  branch:
+    description: 'Branch name to check, e.g. github.head_ref or the head ref of a pull request'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Check branch name
+      shell: bash
+      env:
+        # The branch name may come from a fork, so it is only passed as an environment variable
+        # and never interpolated into the script
+        BRANCH: ${{ inputs.branch }}
+      run: |
+        if ! LC_ALL=C grep -qE '^[A-Za-z0-9._+/-]+$' <<< "$BRANCH"; then
+          echo "::error::Branch name '$BRANCH' may only contain A-Z, a-z, 0-9, '.', '_', '-', '+' and '/' (no umlauts or spaces)."
+          exit 1
+        fi
+        echo "Branch name '$BRANCH' is valid."

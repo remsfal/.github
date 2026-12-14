@@ -26,7 +26,7 @@ A live version of REMSFAL is available at **[remsfal.online](https://remsfal.onl
 | `CODE_OF_CONDUCT.md`         | Code of Conduct of the REMSFAL project (based on the CNCF Code of Conduct)                        |
 | `CONTRIBUTING.md`            | Contributing guidelines for all REMSFAL repositories                                              |
 | `.github/ISSUE_TEMPLATE/`    | Issue forms for bugs, enhancements, epics, features and tasks, plus links to the discussions      |
-| `.github/actions/`           | Reusable composite actions: `build-frontend`, `find-merged-pr`, `select-branch`                   |
+| `.github/actions/`           | Reusable composite actions: `build-frontend`, `check-branch-name`, `find-merged-pr`, `select-branch` |
 | `.github/workflows/`         | CI workflow (`ci-build.yml`) checking pull request conditions, RELEASE Build (`release-build.yml`) |
 | `.github/release.yml`        | Categories of the generated release notes                                                         |
 | `.github/dependabot.yml`     | Dependabot configuration for keeping the GitHub Actions up to date                                |
@@ -40,6 +40,7 @@ The composite actions in `.github/actions/` are used by the workflows of the oth
 | Action           | Purpose                                                                    |
 |------------------|----------------------------------------------------------------------------|
 | `build-frontend` | Sets up Node.js, restores the npm cache, installs dependencies and builds  |
+| `check-branch-name` | Fails if a branch name contains characters other than `A-Za-z0-9._+/-`  |
 | `find-merged-pr` | Finds the pull request that merged a given commit                          |
 | `select-branch`  | Selects the branch of an open pull request with a given branch prefix      |
 
@@ -49,6 +50,9 @@ keeps the pin up to date:
 ```yaml
 uses: remsfal/.github/.github/actions/build-frontend@<commit-sha> # v1.0.0
 ```
+
+Workflows that check out code of a fork with secrets available (e.g. `workflow_run`) must reference these actions
+from this repository, never as a local `./.github/actions/...` path: the local path would run the fork's version.
 
 To publish a new version, run the **RELEASE Build** workflow (*Actions → RELEASE Build → Run workflow*). Without an
 input, it increments the patch version of the latest release; a version like `1.1.0` can be passed for minor or
